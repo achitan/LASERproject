@@ -51,6 +51,12 @@ output     = slope × (pump power - threshold)
 
 This is an ideal estimate: the pump and laser beam fill the same cylinder, every absorbed pump photon excites one emitter, and there is no heating or gain saturation by other lines. It assumes optical pumping, so it does not describe electrically pumped lasers such as He-Ne, Ar+, CO2, KrF or GaAs diodes.
 
+### Design from a wavelength
+```
+LASERproject design [wavelength_nm]
+```
+Gives the wavelength you need and returns the media that can produce it, with the absorption bands the pump light must contain and a suggested pump wavelength (the middle of the band closest to the laser line, which wastes the least energy). Media are ordered by their threshold pump power for the same rod and resonator: 0.1 m long, 2 mm radius, 10 per thousand, 0.95 output mirror, 0.02 other losses and 0.9 absorbed. Tunable media match anywhere in their range, others within half a linewidth of a line (at least 1 nm). If nothing matches, the nearest line is named.
+
 ### Pump source (`ExternalSource`)
 - Set a source by wavelength in nm (values above 118), or by atomic number (118 and below).
   - By wavelength: reports the element and ion with the closest spectral line.

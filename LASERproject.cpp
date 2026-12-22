@@ -14,6 +14,8 @@ int main(int argc, char* argv[]) {
 		return runPlotCommand(argc, argv);
 	if (argc > 1 && std::string(argv[1]) == "laser")
 		return runLaserPipeline();
+	if (argc > 1 && std::string(argv[1]) == "design")
+		return runLaserDesign(argc, argv);
 
 	ExternalSource source(980);
 	source.M_SetPower(1000);

@@ -337,3 +337,101 @@ int runLaserPipeline() {
 		std::cout << "below threshold, no laser beam" << std::endl;
 	return EXIT_SUCCESS;
 }
+
+int runLaserDesign(int argc, char* argv[]) {
+	double wanted = 0;
+	if (argc > 2) {
+		char* end = nullptr;
+		wanted = std::strtod(argv[2], &end);
+		if (argc > 3 || end == argv[2] || *end != '\0' || wanted <= 0) {
+			std::cout << "usage: LASERproject design [wavelength_nm]" << std::endl;
+			return EXIT_FAILURE;
+		}
+	}
+	else
+		wanted = askNumber("needed laser wavelength [nm]", "1064", 0, 1E12);
+
+	//every medium is compared with the same rod and resonator
+	const float density = 10, length = 0.1f, radius = 0.002f;
+	const double absorbed = 0.9, reflection = 0.95, loss = 0.02;
+
+	struct Design {
+		std::string name, bands;
+		double line, pump, threshold;//[nm], [nm], [W], threshold 0 if not reachable
+	};
+	std::vector<Design> designs;
+	std::vector<std::string> unpumped;//can emit it, but no optical pump is listed
+	std::string nearestName;
+	double nearest = 0;
+
+	for (const auto& name : ActiveMedium::M_ListMaterials()) {
+		ActiveMedium medium(name);
+		//is there a line close enough to the needed wavelength?
+		OutputLine chosen;
+		bool found = medium.M_TunedLine(wanted, chosen);
+		for (const auto& line : medium.M_OutputLines(0)) {
+			if (std::fabs(line.wavelength - wanted) < std::fabs(nearest - wanted) || nearest == 0) {
+				nearest = line.wavelength;
+				nearestName = name;
+			}
+			//half a linewidth, but at least 1 nm
+			double tolerance = std::max(1., line.wavelength * line.wavelength * medium.M_GetLinewidth() * 1E12 / 299792458. * 1E-9 / 2);
+			if (!medium.M_IsTunable() && std::fabs(line.wavelength - wanted) <= tolerance
+				&& (!found || std::fabs(line.wavelength - wanted) < std::fabs(chosen.wavelength - wanted))) {
+				chosen = line;
+				found = true;
+			}
+		}
+		if (!found)
+			continue;
+
+		//the pump band closest to the laser wavelength wastes the least energy
+		std::string bands;
+		double pump = 0;
+		for (const auto& band : medium.M_AbsorptionBands()) {
+			if (band.first >= chosen.wavelength)
+				continue;
+			bands += (bands.empty() ? "" : ", ") + number(band.first) + "-" + number(std::min(band.second, chosen.wavelength));
+			pump = std::max(pump, (band.first + std::min(band.second, chosen.wavelength)) / 2);
+		}
+		if (pump == 0) {
+			unpumped.push_back(name);
+			continue;
+		}
+
+		medium.M_SetMeanFreePath(density);
+		medium.M_SetLength(length);
+		medium.M_SetRadius(radius);
+		medium.M_ComputeVolume();
+		medium.M_SelectLine(chosen);
+		medium.M_SetIncomingRadiation(static_cast<float>(pump));
+		LaserOutput out = medium.M_ComputeOutput(0, absorbed, reflection, loss);
+		designs.push_back({ name, bands, chosen.wavelength, pump, out.reachable ? out.thresholdPower : 0 });
+	}
+
+	if (designs.empty() && unpumped.empty()) {
+		std::cout << "no listed medium gives " << wanted << " nm, the nearest is " << nearestName << " at " << number(nearest) << " nm" << std::endl;
+		return EXIT_FAILURE;
+	}
+
+	//lowest threshold first, the unreachable ones last
+	std::sort(designs.begin(), designs.end(), [](const Design& a, const Design& b) {
+		if ((a.threshold > 0) != (b.threshold > 0))
+			return a.threshold > 0;
+		return a.threshold < b.threshold;
+	});
+	std::printf("\nWAYS TO GET %s nm\n", number(wanted).c_str());
+	if (!designs.empty())
+		std::printf("  %-18s  %9s  %14s  %13s  %s\n", "active medium", "line [nm]", "pump with [nm]", "threshold [W]", "pump light must contain [nm]");
+	for (const auto& d : designs) {
+		std::printf("  %-18s  %9s  %14s  %13s  %s\n", d.name.c_str(), number(d.line).c_str(), number(d.pump).c_str(),
+			d.threshold > 0 ? number(d.threshold).c_str() : "-", d.bands.c_str());
+	}
+	for (const auto& name : unpumped)
+		std::printf("  %-18s  no optical pump listed (electrically pumped or no absorption band below the line)\n", name.c_str());
+	if (!designs.empty()) {
+		std::printf("thresholds are for a rod of %g m length and %g m radius, %g per thousand, %g output mirror\n", length, radius, density, reflection);
+		std::cout << "run \"LASERproject laser\" with one of these to get the output power" << std::endl;
+	}
+	return EXIT_SUCCESS;
+}
