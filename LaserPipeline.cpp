@@ -314,6 +314,16 @@ int runLaserPipeline() {
 	section("RESONATOR");
 	row("output mirror reflectivity", number(reflection));
 	row("other round trip loss", number(loss));
+	section("POPULATION INVERSION");
+	row("needed for threshold", number(out.thresholdInversion), "1/m^3");
+	row("pumped, without lasing", number(out.pumpedInversion), "1/m^3");
+	row("small signal gain", number(out.gainCoefficient), "1/m");
+	row("gain per pass", number(out.singlePassGain), "x");
+	section("EMISSION IN THE MEDIUM");
+	row("stimulated", number(out.stimulatedRate), "1/s");
+	row("spontaneous", number(out.spontaneousRate), "1/s");
+	double emitted = out.stimulatedRate + out.spontaneousRate;
+	row("stimulated share", number(emitted > 0 ? out.stimulatedRate / emitted * 100 : 0), "%");
 	section("LASER BEAM");
 	row("wavelength", number(wanted), "nm");
 	row("threshold pump power", out.reachable ? number(out.thresholdPower) : "not reachable", out.reachable ? "W" : "");

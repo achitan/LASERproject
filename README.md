@@ -2,6 +2,20 @@
 
 A testing ground for laser parameter computations: a C++ console program that makes first estimates for a pump source and an active (gain) medium.
 
+## How a laser works
+
+"Laser" stands for *light amplification by stimulated emission of radiation*. It has three parts:
+
+- a **pump**, which supplies energy, for example a lamp, a diode or another laser
+- an **active medium**, whose atoms or ions absorb that energy and move to an excited state
+- a **resonator**, usually two mirrors around the medium, one of them partly transparent
+
+An excited atom can drop back on its own, emitting a photon in a random direction (spontaneous emission). It can also be triggered by a passing photon, and then emits a second one with the same wavelength, direction and phase (**stimulated emission**). When more atoms sit in the upper laser level than in the lower one (**population inversion**), stimulated emission outweighs absorption and light grows as it travels through the medium.
+
+The mirrors send the light back and forth through the medium, amplifying it on each pass. Once the gain makes up for the losses, including the light let out through the partly transparent mirror, the laser reaches its **threshold**. The light that leaves through that mirror is the laser beam: nearly a single colour, coherent and highly directional.
+
+The pump photons must carry at least as much energy as the laser photons, so in the lasers modelled here the pump wavelength is shorter than the output wavelength.
+
 ## What it can do
 
 ### Laser beam pipeline
@@ -15,6 +29,19 @@ The pump spectrum can be a single `line`, or continuous: a flat `band`, a `gauss
 When it asks for the active medium, it offers the five that absorb the pump best; pick one by number, or type any material name. They are ranked by the share of pump power inside their absorption bands, and equal shares (as with a single line inside several bands) by cross-section × lifetime, so the lowest threshold comes first. A single line pump outside a chosen medium's bands is still computed, with a note.
 
 The list holds the lines of the material that are longer than the pump wavelength: the main line from `crossSections.txt` and the others from `laserLines.txt`. Tunable materials are listed in steps through their tuning range, with the cross-section reduced away from the peak by a Lorentzian line shape, and also accept any wavelength of the range typed in nm. Press Enter to take the line with the most output power. In a console, visible wavelengths (380 to 750 nm) are shown in green. Below the list, the same lines are plotted with their output power as height; a line that gives no beam shows as a single mark. The plot takes the window width at the moment it is printed.
+
+The table also shows the population inversion and the emission inside the medium:
+
+```
+inversion needed   = (-ln R + other losses) / (2 × cross section × length)
+pumped inversion   = excited density, pump rate × lifetime        (four levels)
+                   = 2 × excited density - emitter density        (three levels, negative means none)
+gain per pass      = exp(cross section × pumped inversion × length)
+stimulated rate    = pumping rate - spontaneous rate              (above threshold, in photons/s)
+spontaneous rate   = excited emitters / lifetime
+```
+
+Above threshold the inversion stays at the needed value, and the extra pumping goes into stimulated emission.
 
 ```
 threshold  = pump power at which round trip gain equals the losses

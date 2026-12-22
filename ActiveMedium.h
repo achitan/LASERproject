@@ -20,6 +20,14 @@ struct LaserOutput {//continuous wave laser beam
 	double crossSection = 0;//at the output wavelength [cm^2]
 	double lifetime = 0;//[s]
 	int levels = 4;
+	//population inversion, upper minus lower laser level [1/m^3]
+	double thresholdInversion = 0;//needed to make up for the losses
+	double pumpedInversion = 0;//what the pump would build up without lasing, negative if none
+	double gainCoefficient = 0;//small signal gain at that inversion [1/m]
+	double singlePassGain = 1;//light out over light in for one pass
+	//emission inside the medium while running [photons/s]
+	double stimulatedRate = 0;
+	double spontaneousRate = 0;
 };
 
 struct OutputLine {//one wavelength a medium can lase at

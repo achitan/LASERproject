@@ -408,6 +408,16 @@ LaserOutput ActiveMedium::M_ComputeOutput(double pumpPower, double absorbedFract
 	double inversion = totalLoss / (2. * this->m_CrossSection * this->m_Length);
 	out.reachable = inversion <= this->m_EmitterDensity;
 	out.slopeEfficiency = absorbedFraction * (pumpWavelength / wavelength) * (coupling / totalLoss);
+
+	//emitters excited per second and volume
+	double pumpRate = pumpPower * absorbedFraction / (h * c / pumpWavelength) / this->m_Volume;
+	//without lasing they only decay spontaneously, and no more than all of them can be excited
+	double upper = std::min(pumpRate * this->m_Lifetime, static_cast<double>(this->m_EmitterDensity));
+	out.thresholdInversion = inversion;
+	out.pumpedInversion = this->m_Levels == 3 ? 2 * upper - this->m_EmitterDensity : upper;
+	out.gainCoefficient = this->m_CrossSection * out.pumpedInversion;
+	out.singlePassGain = std::exp(out.gainCoefficient * this->m_Length);
+	out.spontaneousRate = upper * this->m_Volume / this->m_Lifetime;
 	if (!out.reachable)
 		return out;
 
@@ -415,6 +425,11 @@ LaserOutput ActiveMedium::M_ComputeOutput(double pumpPower, double absorbedFract
 	out.thresholdPower = excited * this->m_Volume * h * c / pumpWavelength / this->m_Lifetime / absorbedFraction;
 	out.power = std::max(0., out.slopeEfficiency * (pumpPower - out.thresholdPower));
 	out.photonsPerSecond = out.power / (h * c / wavelength);
+	if (out.power > 0) {
+		//while lasing the upper level is held at its threshold value, the rest of the pumping goes into stimulated emission
+		out.spontaneousRate = excited * this->m_Volume / this->m_Lifetime;
+		out.stimulatedRate = pumpRate * this->m_Volume - out.spontaneousRate;
+	}
 	out.intensity = out.power / (this->m_Volume / this->m_Length);
 	return out;
 }
