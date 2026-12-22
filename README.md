@@ -17,6 +17,10 @@ A testing ground for laser parameter computations: a C++ console program that ma
   - mean free path and mean free time of a photon
   - emissions per travel through the medium and per second
   - output photons per second, with a 99 % reflective output mirror
+- Set the radius (m) as well to get the volume of a cylindrical medium, and then its **flooding**, meaning the excitation of every emitter in that volume:
+  - number of emitters, the pump energy needed to excite them and the energy they can give back as laser photons
+  - minimum pump power to make up for spontaneous decay, `P_min = N·h·c / (pump wavelength × lifetime)`
+  - for a given power `P`, the time to flood, `-lifetime × ln(1 - P_min / P)`, or the highest excited fraction if `P` is not enough
 - `M_IdentifyNearestEmission` finds the emitter's first spectral line above a given pump wavelength. These are lines of free atoms and ions, not of the doped material, and the call replaces the wavelength taken from the table.
 
 ### Lookup helpers (`HelpingFunc.h`)
@@ -60,6 +64,10 @@ am.M_SetMeanFreePath(1);           // emitter density, per thousand
 am.M_SetLength(1);                 // m
 am.M_ComputeEmissionsPerLength();
 am.M_ComputeEmissionsPerSec();
+am.M_SetIncomingRadiation(980);    // pump wavelength, nm
+am.M_SetRadius(0.002f);            // m
+am.M_ComputeVolume();
+am.M_ComputeFlooding(1000);        // pump power, W
 am.M_PrintResults();
 ```
 
@@ -73,10 +81,11 @@ The inputs are set in `main`, in `LASERproject.cpp`. The program reads its `.txt
 ## Limitations
 
 - **Simple model.** The mean free path is `1 / (emitter density × cross-section)` and assumes every emitter is excited. This is a best case, and unrealistic for the gas, dye and semiconductor entries.
-- **Unused data.** The upper state lifetime and linewidth are reported or stored but do not enter any calculation. The pump and the active medium are computed independently.
+- **Unused data.** The linewidth is reported but does not enter any calculation, and the lifetime is used only for flooding. The pump and the active medium are computed independently.
 - **Unlisted pairs.** A pair that is not in the table falls back to an estimate based on the host's atomic size, which does not depend on the emitter.
 - **Unchecked values.** Rows marked `unconfirmed` in `crossSections.txt`, and all reference densities, have not been checked against a source. Verify any value before relying on it.
-- **Not implemented.** Volume and flooding computations are not finished.
+- **Flooding is ideal.** It assumes all pump light is absorbed evenly through the volume, one excited emitter per pump photon, and no stimulated emission while filling. Real pump power will be higher. It needs a material from the table, and it does not describe electrically pumped media.
+- **Shapes.** Only the cylinder volume is implemented.
 
 ## License
 

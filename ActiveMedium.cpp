@@ -106,8 +106,8 @@ bool ActiveMedium::M_LoadCrossSection() {
 void ActiveMedium::M_SetMeanFreePath(float density, float molecularDistance) {
 	if (this->M_LoadCrossSection()) {
 		//mean free path = 1 / (emitter density * cross section), assuming every emitter is excited
-		float emitterDensity = density / 1000. * this->m_SiteDensity;
-		this->m_MeanFreePath = 1. / (emitterDensity * this->m_CrossSection);//[m]
+		this->m_EmitterDensity = density / 1000. * this->m_SiteDensity;
+		this->m_MeanFreePath = 1. / (this->m_EmitterDensity * this->m_CrossSection);//[m]
 		this->m_MeanFreeTime = this->m_MeanFreePath * this->m_OpticalDensity / 299792458.;
 		return;
 	}
@@ -178,6 +178,19 @@ void ActiveMedium::M_PrintResults() const {
 	std::cout << "EMISSIONS PER TRAVEL: " << this->m_EmissionsPerTravel << std::endl;
 	std::cout << "EMISSIONS PER SECOND: " << this->m_EmissionsPerSecond << std::endl;
 	std::cout << "OUTPUT PHOTONS PER SECOND: " << this->m_OutputPhotonsPerSecond << std::endl;
+	if (this->m_Volume > 0)
+		std::cout << "VOLUME: " << this->m_Volume << " m^3" << std::endl;
+	if (this->m_FloodPumpPower > 0) {
+		std::cout << "-----------------------FLOODING------------------------" << std::endl;
+		std::cout << "EMITTERS IN THE VOLUME: " << this->m_NumberEmissionAtoms << std::endl;
+		std::cout << "PUMP ENERGY TO EXCITE THEM ALL: " << this->m_FloodEnergy << " J" << std::endl;
+		std::cout << "ENERGY STORED AS LASER PHOTONS: " << this->m_StoredEnergy << " J" << std::endl;
+		std::cout << "MINIMUM PUMP POWER: " << this->m_FloodMinPower << " W" << std::endl;
+		if (this->m_FloodTime > 0)
+			std::cout << "FLOODED AT " << this->m_FloodPumpPower << " W AFTER " << this->m_FloodTime << " s" << std::endl;
+		else
+			std::cout << "NEVER FLOODED AT " << this->m_FloodPumpPower << " W, AT MOST " << this->m_ExcitedFraction * 100 << " % EXCITED" << std::endl;
+	}
 	std::cout << "=======================================================" << std::endl;
 }
 
@@ -190,7 +203,49 @@ void ActiveMedium::M_SetForm(std::string form) {
 }
 
 void ActiveMedium::M_setVolume() {
-	if (this->m_FormFactor[0] == 'C' || this->m_FormFactor[0] == 'c') {
+	if (!this->m_FormFactor.empty() && (this->m_FormFactor[0] == 'C' || this->m_FormFactor[0] == 'c')) {
 		this->m_Volume = this->m_Length * 3.14159 * std::powf(this->m_Radius, 2);
+	}
+	else {
+		this->m_Volume = 0;
+		std::cout << "ONLY THE CYLINDER FORM IS IMPLEMENTED" << std::endl;
+	}
+}
+
+void ActiveMedium::M_SetRadius(float r) {
+	this->m_Radius = r;
+}
+
+void ActiveMedium::M_ComputeVolume() {
+	this->M_setVolume();
+}
+
+void ActiveMedium::M_ComputeFlooding(float pumpPower) {
+	this->m_FloodPumpPower = 0;//no results unless everything needed is there
+	if (this->m_Volume <= 0 || this->m_EmitterDensity <= 0 || this->m_PrimaryPopInversionRadiation <= 0 || pumpPower <= 0) {
+		std::cout << "FLOODING NEEDS A LISTED MATERIAL, THE MEAN FREE PATH, THE VOLUME, THE PUMP WAVELENGTH AND A POSITIVE POWER" << std::endl;
+		return;
+	}
+	if (this->m_PrimaryPopInversionRadiation >= this->m_Emission)
+		std::cout << "WARNING: THE PUMP PHOTONS HAVE LESS ENERGY THAN THE EMITTED ONES" << std::endl;
+
+	const double hc = 6.62607015E-34 * 299792458.;//[J m]
+	double emitters = static_cast<double>(this->m_EmitterDensity) * this->m_Volume;
+	double energy = emitters * hc / (this->m_PrimaryPopInversionRadiation * 1E-9);
+	//with decay: excited(t) = pumpRate * lifetime * (1 - exp(-t / lifetime))
+	double minPower = energy / this->m_Lifetime;
+
+	this->m_FloodPumpPower = pumpPower;
+	this->m_NumberEmissionAtoms = emitters;
+	this->m_FloodEnergy = energy;
+	this->m_StoredEnergy = emitters * hc / (this->m_Emission * 1E-9);
+	this->m_FloodMinPower = minPower;
+	if (pumpPower > minPower) {
+		this->m_FloodTime = -this->m_Lifetime * std::log1p(-minPower / pumpPower);
+		this->m_ExcitedFraction = 1;
+	}
+	else {
+		this->m_FloodTime = 0;
+		this->m_ExcitedFraction = pumpPower / minPower;
 	}
 }

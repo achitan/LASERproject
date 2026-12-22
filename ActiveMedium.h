@@ -7,6 +7,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <algorithm>
+#include <cmath>
 #include <execution>
 
 class ActiveMedium {
@@ -14,11 +15,11 @@ private:
 	unsigned int m_Zemission;
 	unsigned int m_Ztransparence;
 	float m_Emission;
-	float m_Length;
-	float m_Radius;//or beam
-	std::string m_FormFactor;//to compute volume
+	float m_Length = 0;
+	float m_Radius = 0;//or beam [m]
+	std::string m_FormFactor = "cylinder";//to compute volume
 	float m_Reflection;//the semi-reflexive mirror (~99%)
-	float m_PrimaryPopInversionRadiation;
+	float m_PrimaryPopInversionRadiation = 0;//pump wavelength [nm]
 	float m_MeanFreePath;
 	float m_MeanFreeTime;
 	float m_EmissionsPerTravel;
@@ -26,7 +27,15 @@ private:
 	float m_OpticalDensity;//refractive index
 	float m_OutputPhotonsPerSecond;//number of photons getting out of the AM to form the output laser
 	float m_NumberEmissionAtoms;//for flooding purposes
-	float m_Volume;
+	float m_Volume = 0;//[m^3]
+	float m_EmitterDensity = 0;//[1/m^3], only known for the materials in the table
+	//flooding results, valid when m_FloodPumpPower > 0
+	float m_FloodPumpPower = 0;//[W]
+	float m_FloodEnergy = 0;//pump energy that excites every emitter once [J]
+	float m_StoredEnergy = 0;//energy the excited emitters can give back as laser photons [J]
+	float m_FloodMinPower = 0;//power needed to make up for spontaneous decay [W]
+	float m_FloodTime = 0;//time to excite every emitter, 0 if never reached [s]
+	float m_ExcitedFraction = 0;//highest excited fraction the pump can reach
 	std::string m_Material;//name from crossSections.txt, empty if the emitter/host pair is not listed
 	float m_CrossSection = 0;//stimulated emission cross section [m^2]
 	float m_Lifetime = 0;//upper state lifetime [s]
@@ -47,7 +56,10 @@ public:
 	void M_ComputeEmissionsPerLength();//considering MFP, this method computes the number of induced emissions for a single initial photon if it travels the entire length of the medium
 	void M_ComputeEmissionsPerSec();//considering MFT, this method computes the number of induced emissions per second for a single photon travelling through the medium
 	void M_SetLength(float l);//sets the length[m] of the AM in the dimension parallel to the preferred direction of travel
-	void M_SetForm(std::string form = "cylinder");
+	void M_SetForm(std::string form = "cylinder");//only the cylinder is implemented
+	void M_SetRadius(float r);//sets the radius[m] of the AM (or of the pumped beam)
+	void M_ComputeVolume();//needs the length and the radius
+	void M_ComputeFlooding(float pumpPower);//pump power in W; needs the volume, the incoming radiation and M_SetMeanFreePath. Assumes all pump light is absorbed
 	void M_PrintResults() const;//prints the computed parameters, call after the compute methods
 };
 
