@@ -80,7 +80,7 @@ void ActiveMedium::M_SetMeanFreePath(float density, float molecularDistance) {
 		if (commaEmission != std::string::npos)
 			radiusEmission = atof(lineEmission.substr(commaEmission, lineEmission.find(",", commaEmission) - commaEmission).c_str());
 		if (commaTransparence != std::string::npos)
-			radiusTransparence = atof(lineTransparence.substr(commaTransparence, lineTransparence.find(",", commaTransparence) - commaTransparence).c_str()) + molecularDistance;
+			radiusTransparence = atof(lineTransparence.substr(commaTransparence, lineTransparence.find(",", commaTransparence) - commaTransparence).c_str());
 		if (radiusEmission && radiusTransparence)
 			break;
 		iterTypes++;
@@ -89,9 +89,10 @@ void ActiveMedium::M_SetMeanFreePath(float density, float molecularDistance) {
 	//TOTAL DISTANCE OF A STRING OF ATOMS IN THE ACTIVE MEDIUM
 	float transparenceAtomNo = 1000. / density - 1;
 	//float emissionAtomNo = density;
-	float path = transparenceAtomNo * (radiusTransparence + molecularDistance) * 1E-12;//a photon travels freely through the transparent medium atoms and the space between the nodes of the crystaline net.
+	//the table radii are in angstrom (1 A = 100 pm), molecularDistance is already in pm
+	float path = transparenceAtomNo * (radiusTransparence * 100 + molecularDistance) * 1E-12;//a photon travels freely through the transparent medium atoms and the space between the nodes of the crystaline net.
 	this->m_MeanFreePath = path;//[m]
-	this->m_MeanFreeTime = path / 299792458. / this->m_OpticalDensity;
+	this->m_MeanFreeTime = path * this->m_OpticalDensity / 299792458.;//light travels at c/n in the medium
 }
 
 void ActiveMedium::M_ComputeEmissionsPerLength() {
@@ -101,6 +102,16 @@ void ActiveMedium::M_ComputeEmissionsPerLength() {
 void ActiveMedium::M_ComputeEmissionsPerSec() {
 	this->m_EmissionsPerSecond = 1 / this->m_MeanFreeTime;
 	this->m_OutputPhotonsPerSecond = this->m_EmissionsPerSecond * (1 - this->m_Reflection);
+}
+
+void ActiveMedium::M_PrintResults() const {
+	std::cout << "=====================ACTIVE MEDIUM=====================" << std::endl;
+	std::cout << "MEAN FREE PATH: " << this->m_MeanFreePath << " m" << std::endl;
+	std::cout << "MEAN FREE TIME: " << this->m_MeanFreeTime << " s" << std::endl;
+	std::cout << "EMISSIONS PER TRAVEL: " << this->m_EmissionsPerTravel << std::endl;
+	std::cout << "EMISSIONS PER SECOND: " << this->m_EmissionsPerSecond << std::endl;
+	std::cout << "OUTPUT PHOTONS PER SECOND: " << this->m_OutputPhotonsPerSecond << std::endl;
+	std::cout << "=======================================================" << std::endl;
 }
 
 void ActiveMedium::M_SetLength(float l) {

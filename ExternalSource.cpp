@@ -47,15 +47,17 @@ void ExternalSource::M_SetPower(float power) {
 void ExternalSource::M_RunFor(unsigned long time) {//time in nanoseconds
 	auto iterDecays = this->m_Wavelengths.begin();
 	float totalEnergy = this->m_OutputPower * time * 1E-9;
-	float sumEnergy = 0;
+	//the energy is assumed to be split equally between the spectral lines
+	float energyPerLine = totalEnergy / this->m_Wavelengths.size();
+	float photons = 0;
 	while (iterDecays != this->m_Wavelengths.end()) {
-		sumEnergy += h * c / (*iterDecays * 1E-9);
+		photons += energyPerLine / (h * c / (*iterDecays * 1E-9));
 		++iterDecays;
 	}
 	std::cout << "=====================RUNNING PUMP======================" << std::endl;
 	std::cout << "AFTER RUNNING FOR " << time << " ns," << std::endl;
-	std::cout << "IT GENERATED " << totalEnergy / sumEnergy << " photons." << std::endl;
-	std::cout << "FLUX [photons/sr]: " << totalEnergy / sumEnergy / 4 / pi << std::endl;
+	std::cout << "IT GENERATED " << photons << " photons." << std::endl;
+	std::cout << "FLUX [photons/sr]: " << photons / 4 / pi << std::endl;
 	std::cout << "=======================================================" << std::endl;
 }
 

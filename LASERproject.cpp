@@ -8,9 +8,9 @@
 #include "ActiveMedium.h"
 
 int main() {
-	//ExternalSource source(980);
-	//source.M_SetPower(1000);
-	//source.M_RunFor(10);
+	ExternalSource source(980);
+	source.M_SetPower(1000);
+	source.M_RunFor(10);
 
 	ActiveMedium am(70, 1.5, 33);
 	am.M_SetIncomingRadiation(980);
@@ -19,6 +19,7 @@ int main() {
 	am.M_SetLength(1);
 	am.M_ComputeEmissionsPerLength();
 	am.M_ComputeEmissionsPerSec();
+	am.M_PrintResults();
 	
 	//HELPING FUNCTIONS TEST
 	//std::cout << 70_Z << std::endl;

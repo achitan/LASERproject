@@ -38,5 +38,6 @@ public:
 	void M_ComputeEmissionsPerSec();//considering MFT, this method computes the number of induced emissions per second for a single photon travelling through the medium
 	void M_SetLength(float l);//sets the length[m] of the AM in the dimension parallel to the preferred direction of travel
 	void M_SetForm(std::string form = "cylinder");
+	void M_PrintResults() const;//prints the computed parameters, call after the compute methods
 };
 
