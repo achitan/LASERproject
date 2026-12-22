@@ -1,0 +1,30 @@
+# Laser media data, one row per medium. Room temperature, typical values; tunable media list one representative wavelength.
+# Source column (covers wavelength, cross section, lifetime, linewidth, index):
+#   rp-photonics = rp-photonics.com/yag_lasers.html (its linewidth for Nd:YAG is taken from MIT)
+#   MIT = MIT OCW 6.974 (2006) chapter 7, table 7.1
+#   unconfirmed = not checked against a reference
+# RefDensity is NOT confirmed for any row. It is what "per thousand" refers to: host sites (solids), gas or solvent particles (gas and dye).
+# Linewidth 0 = not listed.
+# Name,Zemitter,Zhost,RefractiveIndex,Wavelength_nm,CrossSection_cm2,Lifetime_s,Linewidth_THz,RefDensity_per_cm3,Source
+Nd:YAG,60,39,1.82,1064,2.8e-19,230e-6,0.21,1.38e22,rp-photonics
+Yb:YAG,70,39,1.82,1030,2.2e-20,950e-6,0,1.38e22,rp-photonics
+Nd:LSB,60,57,1.47,1062,1.3e-19,87e-6,1.2,5.1e21,MIT
+Nd:YLF,60,39,1.82,1047,1.8e-19,450e-6,0.39,1.39e22,MIT
+Nd:YVO4,60,39,2.19,1064,2.5e-19,50e-6,0.30,1.25e22,MIT
+Nd:glass,60,14,1.5,1054,4e-20,350e-6,3,2.2e22,MIT
+Er:glass,68,14,1.46,1550,6e-21,10e-3,4,2.2e22,MIT
+Cr:Al2O3 (ruby),24,13,1.76,694.3,2.5e-20,3e-3,0.06,4.7e22,unconfirmed
+Ti:sapphire,22,13,1.76,800,3e-19,3e-6,100,4.7e22,MIT
+Cr:LiSAF,24,38,1.4,850,4.8e-20,67e-6,80,8.8e21,MIT
+Cr:LiCAF,24,20,1.4,780,1.3e-20,170e-6,65,9.6e21,MIT
+Cr:LiSGAF,24,31,1.4,835,3.3e-20,88e-6,80,8.6e21,MIT
+Er:YAG,68,39,1.82,2940,2.6e-20,100e-6,0,1.38e22,unconfirmed
+Ho:YAG,67,39,1.82,2090,1.2e-20,8.5e-3,0,1.38e22,unconfirmed
+Tm:YAG,69,39,1.82,2013,2.2e-21,10e-3,0,1.38e22,unconfirmed
+Alexandrite,24,4,1.74,755,1e-20,260e-6,0,3.5e22,unconfirmed
+He-Ne,10,2,1,632.8,1e-13,0.7e-6,0.0015,3.5e16,MIT
+Ar+,18,0,1,515,3e-12,0.07e-6,0.0035,1.7e16,MIT
+CO2,6,0,1,10600,3e-18,2.9,0.00006,5e17,MIT
+KrF,36,0,1,248,2.5e-16,7e-9,0,2.5e19,unconfirmed
+Rhodamine 6G,0,0,1.33,590,3e-16,3.3e-9,5,1.0e22,MIT
+GaAs (semiconductor),31,33,3.6,870,1e-14,2e-9,25,2.2e22,MIT

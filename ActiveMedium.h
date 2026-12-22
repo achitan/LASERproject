@@ -4,6 +4,8 @@
 #include <vector>
 #include <fstream>
 #include <string>
+#include <sstream>
+#include <stdexcept>
 #include <algorithm>
 #include <execution>
 
@@ -25,11 +27,19 @@ private:
 	float m_OutputPhotonsPerSecond;//number of photons getting out of the AM to form the output laser
 	float m_NumberEmissionAtoms;//for flooding purposes
 	float m_Volume;
+	std::string m_Material;//name from crossSections.txt, empty if the emitter/host pair is not listed
+	float m_CrossSection = 0;//stimulated emission cross section [m^2]
+	float m_Lifetime = 0;//upper state lifetime [s]
+	float m_SiteDensity = 0;//density that "per thousand" refers to: host sites, gas or solvent particles [1/m^3]
+	float m_Linewidth = 0;//[THz], 0 if not listed
+	std::string m_Source;//where the values come from
 
 	void M_setVolume();
+	bool M_LoadCrossSection();//looks up crossSections.txt by material name, or by emitter/host pair if no name was given
 
 public:
 	ActiveMedium(unsigned int Z1, float n = 1, unsigned int Z2 = 0);//constructor for the AM, taking the emission atom Z1, the transparent atom Z2 and the optical density of the transparent medium
+	ActiveMedium(const std::string& material);//takes all the data for a material listed in crossSections.txt
 	virtual ~ActiveMedium() {};
 	void M_SetIncomingRadiation(float wavelength);
 	void M_IdentifyNearestEmission();//closest after (lower freq.) the pop. inversion of Z1
