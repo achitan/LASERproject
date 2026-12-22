@@ -26,6 +26,7 @@ int main(int argc, char* argv[]) {
 	am.M_SetRadius(0.002f);
 	am.M_ComputeVolume();
 	am.M_ComputeFlooding(1000);//pump power in W, the wavelength is the incoming radiation set above
+	am.M_ComputeLaserProperties();
 	am.M_PrintResults();
 	
 	//HELPING FUNCTIONS TEST

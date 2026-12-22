@@ -71,7 +71,7 @@ bool ActiveMedium::M_LoadCrossSection() {
 		if (line.empty() || line[0] == '#')
 			continue;
 		std::stringstream row(line);
-		std::string name, zEmitter, zHost, index, wavelength, crossSection, lifetime, linewidth, density, source;
+		std::string name, zEmitter, zHost, index, wavelength, crossSection, lifetime, linewidth, density, source, levels;
 		std::getline(row, name, ',');
 		std::getline(row, zEmitter, ',');
 		std::getline(row, zHost, ',');
@@ -82,6 +82,7 @@ bool ActiveMedium::M_LoadCrossSection() {
 		std::getline(row, linewidth, ',');
 		std::getline(row, density, ',');
 		std::getline(row, source, ',');
+		std::getline(row, levels, ',');
 		if (!this->m_Material.empty()) {
 			if (name != this->m_Material)
 				continue;
@@ -98,6 +99,7 @@ bool ActiveMedium::M_LoadCrossSection() {
 		this->m_Linewidth = atof(linewidth.c_str());
 		this->m_SiteDensity = atof(density.c_str()) * 1E6;//1/cm^3 to 1/m^3
 		this->m_Source = source;
+		this->m_Levels = atoi(levels.c_str()) == 3 ? 3 : 4;
 		return true;
 	}
 	return false;
@@ -191,6 +193,25 @@ void ActiveMedium::M_PrintResults() const {
 		else
 			std::cout << "NEVER FLOODED AT " << this->m_FloodPumpPower << " W, AT MOST " << this->m_ExcitedFraction * 100 << " % EXCITED" << std::endl;
 	}
+	if (this->m_SaturationIntensity > 0) {
+		std::cout << "-----------------LIFETIME AND LINEWIDTH----------------" << std::endl;
+		std::cout << "SATURATION INTENSITY: " << this->m_SaturationIntensity << " W/m^2" << std::endl;
+		if (this->m_ThresholdPower > 0)
+			std::cout << "THRESHOLD PUMP POWER (" << this->m_Levels << " LEVELS): " << this->m_ThresholdPower << " W" << std::endl;
+		else if (this->m_ThresholdUnreachable)
+			std::cout << "THRESHOLD CANNOT BE REACHED, TOO FEW EMITTERS FOR THE MIRROR LOSSES" << std::endl;
+		if (this->m_LinewidthWavelength > 0) {
+			std::cout << "LINEWIDTH IN WAVELENGTH: " << this->m_LinewidthWavelength << " nm" << std::endl;
+			std::cout << "SHORTEST PULSE: " << this->m_ShortestPulse << " s" << std::endl;
+			std::cout << "COHERENCE LENGTH: " << this->m_CoherenceLength << " m" << std::endl;
+			if (this->m_ModeSpacing > 0) {
+				std::cout << "LONGITUDINAL MODE SPACING: " << this->m_ModeSpacing << " Hz" << std::endl;
+				std::cout << "MODES WITHIN THE LINEWIDTH: " << this->m_Modes << std::endl;
+			}
+		}
+		else
+			std::cout << "LINEWIDTH NOT LISTED FOR THIS MATERIAL" << std::endl;
+	}
 	std::cout << "=======================================================" << std::endl;
 }
 
@@ -247,5 +268,46 @@ void ActiveMedium::M_ComputeFlooding(float pumpPower) {
 	else {
 		this->m_FloodTime = 0;
 		this->m_ExcitedFraction = pumpPower / minPower;
+	}
+}
+
+void ActiveMedium::M_ComputeLaserProperties() {
+	//no results unless everything needed is there
+	this->m_SaturationIntensity = this->m_LinewidthWavelength = this->m_ModeSpacing = 0;
+	this->m_Modes = this->m_ShortestPulse = this->m_CoherenceLength = this->m_ThresholdPower = 0;
+	this->m_ThresholdUnreachable = false;
+	if (this->m_EmitterDensity <= 0 || this->m_CrossSection <= 0 || this->m_Lifetime <= 0) {
+		std::cout << "THE LASER PROPERTIES NEED A LISTED MATERIAL AND THE MEAN FREE PATH" << std::endl;
+		return;
+	}
+	const double c = 299792458.;//[m/s]
+	const double h = 6.62607015E-34;//[J s]
+	double wavelength = this->m_Emission * 1E-9;
+
+	//intensity that halves the gain
+	this->m_SaturationIntensity = h * c / wavelength / (static_cast<double>(this->m_CrossSection) * this->m_Lifetime);
+
+	if (this->m_Linewidth > 0) {
+		double linewidth = this->m_Linewidth * 1E12;//[Hz]
+		this->m_LinewidthWavelength = wavelength * wavelength * linewidth / c * 1E9;
+		this->m_ShortestPulse = 0.441 / linewidth;//transform limit of a gaussian pulse
+		this->m_CoherenceLength = c / linewidth;//order of magnitude, in vacuum
+		if (this->m_Length > 0) {//the cavity is taken to be as long as the medium
+			this->m_ModeSpacing = c / (2. * this->m_OpticalDensity * this->m_Length);
+			this->m_Modes = std::max(1., std::floor(linewidth / this->m_ModeSpacing));
+		}
+	}
+
+	if (this->m_Length > 0 && this->m_Volume > 0 && this->m_PrimaryPopInversionRadiation > 0) {
+		//inversion at which the round trip gain equals the loss through the output mirror
+		double inversion = -std::log(static_cast<double>(this->m_Reflection)) / (2. * this->m_CrossSection * this->m_Length);
+		if (inversion > this->m_EmitterDensity) {
+			this->m_ThresholdUnreachable = true;
+			return;
+		}
+		//a three level system first has to empty half of its ground state
+		double excited = this->m_Levels == 3 ? (this->m_EmitterDensity + inversion) / 2. : inversion;
+		double pumpPhoton = h * c / (this->m_PrimaryPopInversionRadiation * 1E-9);
+		this->m_ThresholdPower = excited * this->m_Volume * pumpPhoton / this->m_Lifetime;
 	}
 }

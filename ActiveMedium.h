@@ -42,6 +42,16 @@ private:
 	float m_SiteDensity = 0;//density that "per thousand" refers to: host sites, gas or solvent particles [1/m^3]
 	float m_Linewidth = 0;//[THz], 0 if not listed
 	std::string m_Source;//where the values come from
+	int m_Levels = 4;//3 or 4 level system
+	//lifetime and linewidth results, valid when m_SaturationIntensity > 0
+	float m_SaturationIntensity = 0;//[W/m^2]
+	float m_LinewidthWavelength = 0;//[nm], 0 if the linewidth is not listed
+	float m_ModeSpacing = 0;//longitudinal mode spacing [Hz]
+	float m_Modes = 0;//longitudinal modes within the linewidth
+	float m_ShortestPulse = 0;//[s]
+	float m_CoherenceLength = 0;//[m]
+	float m_ThresholdPower = 0;//absorbed pump power needed to start lasing, 0 if not computed [W]
+	bool m_ThresholdUnreachable = false;//too few emitters to overcome the mirror losses
 
 	void M_setVolume();
 	bool M_LoadCrossSection();//looks up crossSections.txt by material name, or by emitter/host pair if no name was given
@@ -60,6 +70,7 @@ public:
 	void M_SetRadius(float r);//sets the radius[m] of the AM (or of the pumped beam)
 	void M_ComputeVolume();//needs the length and the radius
 	void M_ComputeFlooding(float pumpPower);//pump power in W; needs the volume, the incoming radiation and M_SetMeanFreePath. Assumes all pump light is absorbed
+	void M_ComputeLaserProperties();//uses the lifetime and linewidth; call after M_SetMeanFreePath, the length, and for the threshold the volume and incoming radiation
 	void M_PrintResults() const;//prints the computed parameters, call after the compute methods
 };
 
