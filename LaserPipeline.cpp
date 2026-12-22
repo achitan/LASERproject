@@ -7,8 +7,10 @@
 #include <iostream>
 #include <memory>
 #include <vector>
+#include <algorithm>
 
 #include "ActiveMedium.h"
+#include "ExternalSource.h"
 #include "LaserPipeline.h"
 #include "SpectrumPlotter.h"
 
@@ -75,9 +77,30 @@ int runLaserPipeline() {
 	const double any = 1E12;
 
 	std::cout << "PUMP" << std::endl;
-	double pumpWavelength = askNumber("  wavelength [nm]", "808", 0, any);
+	std::string type;
+	while (type != "line" && type != "band" && type != "gaussian" && type != "blackbody") {
+		type = ask("  spectrum: line, band, gaussian or blackbody", "line");
+		if (!std::cin)
+			break;
+	}
+	std::unique_ptr<ExternalSource> source;//only for the continuous spectra
+	double pumpWavelength = 0;//of a single line pump
+	if (type == "band") {
+		double from = askNumber("  from [nm]", "400", 0, 100000);
+		double to = askNumber("  to [nm]", "900", from, 100000);
+		source = std::make_unique<ExternalSource>(PumpShape::Band, from, to);
+	}
+	else if (type == "gaussian") {
+		double centre = askNumber("  centre [nm]", "808", 0, 100000);
+		double fwhm = askNumber("  full width at half maximum [nm]", "30", 0, 100000);
+		source = std::make_unique<ExternalSource>(PumpShape::Gaussian, centre, fwhm);
+	}
+	else if (type == "blackbody")
+		source = std::make_unique<ExternalSource>(PumpShape::Blackbody, askNumber("  temperature [K]", "6000", 300, 100000));
+	else
+		pumpWavelength = askNumber("  wavelength [nm]", "808", 0, any);
 	double pumpPower = askNumber("  power [W]", "100", 0, any);
-	double absorbed = askNumber("  absorbed fraction (0 to 1)", "0.9", 0, 1);
+	double absorbed = askNumber(source ? "  absorbed fraction inside the absorption bands (0 to 1)" : "  absorbed fraction (0 to 1)", "0.9", 0, 1);
 
 	std::cout << "ACTIVE MEDIUM" << std::endl;
 	std::unique_ptr<ActiveMedium> medium;
@@ -106,9 +129,50 @@ int runLaserPipeline() {
 	medium->M_SetLength(static_cast<float>(length));
 	medium->M_SetRadius(static_cast<float>(radius));
 	medium->M_ComputeVolume();
-	medium->M_SetIncomingRadiation(static_cast<float>(pumpWavelength));
 
-	std::vector<OutputLine> lines = medium->M_OutputLines(pumpWavelength);
+	//a continuous pump only counts inside the absorption bands of the medium
+	std::vector<std::pair<double, double>> bands;
+	double shortest = pumpWavelength;//no line below this can lase
+	if (source) {
+		bands = medium->M_AbsorptionBands();
+		shortest = 0;
+		for (const auto& band : bands) {
+			double fraction = 0, mean = 0;
+			source->M_Portion(band.first, band.second, fraction, mean);
+			if (fraction > 1E-6 && (shortest == 0 || mean < shortest))
+				shortest = mean;
+		}
+		if (shortest == 0) {
+			std::cout << std::endl << (bands.empty() ? "no absorption bands are listed for " + name : "the pump has no light in the absorption bands of " + name)
+				<< std::endl;
+			return EXIT_FAILURE;
+		}
+	}
+	//the part of the pump that can feed a line, and the mean wavelength of that part
+	auto feed = [&](double lineWavelength, double& share, double& mean) {
+		share = 1;
+		mean = pumpWavelength;
+		if (!source)
+			return;
+		share = mean = 0;
+		for (const auto& band : bands) {
+			double fraction = 0, wavelength = 0;
+			source->M_Portion(band.first, std::min(band.second, lineWavelength), fraction, wavelength);
+			share += fraction;
+			mean += fraction * wavelength;
+		}
+		if (share > 0)
+			mean /= share;
+	};
+	auto compute = [&](const OutputLine& line) {
+		double share = 0, mean = 0;
+		feed(line.wavelength, share, mean);
+		medium->M_SelectLine(line);
+		medium->M_SetIncomingRadiation(static_cast<float>(mean));
+		return medium->M_ComputeOutput(pumpPower, absorbed * share, reflection, loss);
+	};
+
+	std::vector<OutputLine> lines = medium->M_OutputLines(shortest);
 	if (lines.empty()) {
 		std::cout << std::endl << name << " has no line with a longer wavelength than the " << pumpWavelength
 			<< " nm pump, choose a shorter pump wavelength" << std::endl;
@@ -119,8 +183,7 @@ int runLaserPipeline() {
 	std::vector<LaserOutput> outputs;
 	std::size_t best = 0;
 	for (const auto& line : lines) {
-		medium->M_SelectLine(line);
-		outputs.push_back(medium->M_ComputeOutput(pumpPower, absorbed, reflection, loss));
+		outputs.push_back(compute(line));
 		const LaserOutput& latest = outputs.back();
 		const LaserOutput& top = outputs[best];
 		if (latest.power > top.power || (latest.power == top.power && latest.crossSection > top.crossSection))
@@ -153,7 +216,7 @@ int runLaserPipeline() {
 			chosen = lines[static_cast<std::size_t>(value) - 1];
 			break;
 		}
-		if (isNumber && value > pumpWavelength && medium->M_IsTunable()) {
+		if (isNumber && value > shortest && medium->M_IsTunable()) {
 			//tuning is relative to the main line, so start from a fresh copy of the material
 			if (ActiveMedium(name).M_TunedLine(value, chosen))
 				break;
@@ -163,14 +226,23 @@ int runLaserPipeline() {
 			return EXIT_FAILURE;
 	}
 	double wanted = chosen.wavelength;
-	medium->M_SelectLine(chosen);
-	LaserOutput out = medium->M_ComputeOutput(pumpPower, absorbed, reflection, loss);
+	LaserOutput out = compute(chosen);
+	double share = 0, meanWavelength = 0;
+	feed(wanted, share, meanWavelength);
 
 	std::printf("\n");
 	section("PUMP");
-	row("wavelength", number(pumpWavelength), "nm");
-	row("power", number(pumpPower), "W");
-	row("absorbed power", number(pumpPower * absorbed), "W");
+	if (source) {
+		row("spectrum", type);
+		row("power", number(pumpPower), "W");
+		row("share inside absorption bands", number(share * 100), "%");
+		row("mean absorbed wavelength", number(meanWavelength), "nm");
+	}
+	else {
+		row("wavelength", number(pumpWavelength), "nm");
+		row("power", number(pumpPower), "W");
+	}
+	row("absorbed power", number(pumpPower * absorbed * share), "W");
 	section("ACTIVE MEDIUM: " + name);
 	row("emitter density", number(density), "/1000");
 	row("length", number(length), "m");

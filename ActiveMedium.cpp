@@ -418,3 +418,23 @@ LaserOutput ActiveMedium::M_ComputeOutput(double pumpPower, double absorbedFract
 	out.intensity = out.power / (this->m_Volume / this->m_Length);
 	return out;
 }
+
+std::vector<std::pair<double, double>> ActiveMedium::M_AbsorptionBands() const {
+	std::vector<std::pair<double, double>> bands;
+	std::ifstream in("absorptionBands.txt", std::ios::in);
+	if (!in)
+		std::cout << "WARNING: absorptionBands.txt NOT FOUND" << std::endl;
+	std::string row;
+	while (std::getline(in, row)) {
+		if (row.empty() || row[0] == '#')
+			continue;
+		std::stringstream fields(row);
+		std::string material, from, to;
+		std::getline(fields, material, ',');
+		std::getline(fields, from, ',');
+		std::getline(fields, to, ',');
+		if (material == this->m_Material)
+			bands.push_back({ atof(from.c_str()), atof(to.c_str()) });
+	}
+	return bands;
+}

@@ -157,6 +157,7 @@
   <ItemGroup>
     <Text Include="crossSections.txt" />
     <Text Include="laserLines.txt" />
+    <Text Include="absorptionBands.txt" />
     <Text Include="periodic_table.txt" />
     <Text Include="spectraVisibleEmissions.txt" />
   </ItemGroup>

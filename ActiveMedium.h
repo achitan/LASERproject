@@ -92,6 +92,8 @@ public:
 	void M_ComputeLaserProperties();//uses the lifetime and linewidth; call after M_SetMeanFreePath, the length, and for the threshold the volume and incoming radiation
 	static std::vector<std::string> M_ListMaterials();//the names in crossSections.txt
 	float M_GetEmissionWavelength() const { return this->m_Emission; }
+	//wavelength ranges [nm] the material absorbs, from absorptionBands.txt, empty if none are listed
+	std::vector<std::pair<double, double>> M_AbsorptionBands() const;
 	bool M_IsTunable() const { return this->m_TuneMax > 0; }
 	//the discrete spectrum available with this pump wavelength [nm]: the listed lines, plus steps through the tuning range
 	std::vector<OutputLine> M_OutputLines(double pumpWavelength) const;

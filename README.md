@@ -8,7 +8,9 @@ A testing ground for laser parameter computations: a C++ console program that ma
 ```
 LASERproject laser
 ```
-Asks for the pump (wavelength, power, absorbed fraction), the active medium (material, emitter density, length, radius), and the resonator (output mirror reflectivity, other losses). It then lists the **wavelengths this setup can give**, each with its threshold and output power, and prints a table for the one you choose with the threshold, slope efficiency and continuous wave output power. Press Enter to accept the value in brackets.
+Asks for the pump (spectrum, power, absorbed fraction), the active medium (material, emitter density, length, radius), and the resonator (output mirror reflectivity, other losses). It then lists the **wavelengths this setup can give**, each with its threshold and output power, and prints a table for the one you choose with the threshold, slope efficiency and continuous wave output power. Press Enter to accept the value in brackets.
+
+The pump spectrum can be a single `line`, or continuous: a flat `band`, a `gaussian` (centre and full width at half maximum) or a `blackbody` (temperature, for lamps and the sun). The power given is the total optical power reaching the medium. With a continuous pump only the light inside the medium's absorption bands, listed in `absorptionBands.txt`, is absorbed, and only the part with a shorter wavelength than the output line.
 
 The list holds the lines of the material that are longer than the pump wavelength: the main line from `crossSections.txt` and the others from `laserLines.txt`. Tunable materials are listed in steps through their tuning range, with the cross-section reduced away from the peak by a Lorentzian line shape, and also accept any wavelength of the range typed in nm. Press Enter to take the line with the most output power. In a console, visible wavelengths (380 to 750 nm) are shown in green. Below the list, the same lines are plotted with their output power as height; a line that gives no beam shows as a single mark. The plot takes the window width at the moment it is printed.
 
@@ -26,6 +28,7 @@ This is an ideal estimate: the pump and laser beam fill the same cylinder, every
   - By atomic number: loads that element's spectral lines from 199.9 nm upwards.
 - Set the output power in W and run it for a time in ns, to get the number of photons emitted and that number divided by 4π.
 - With several lines, the energy is split equally between them.
+- Or give it a continuous spectrum: `ExternalSource(PumpShape::Band, 400, 900)`, `ExternalSource(PumpShape::Gaussian, 808, 30)` or `ExternalSource(PumpShape::Blackbody, 6000)`.
 
 ### Active medium (`ActiveMedium`)
 - Pick a medium by name from `crossSections.txt`, or by emitter and host atomic numbers.

@@ -1,0 +1,41 @@
+# Main absorption bands used for continuous pumps. Light inside a band is absorbed with the fraction given to the program, light outside is not.
+# Real bands have uneven absorption; each is treated as flat.
+# Source column:
+#   search = centre taken from a search summary, the width is an estimate
+#   unconfirmed = not checked against a reference
+# Material,From_nm,To_nm,Source
+Nd:YAG,520,540,unconfirmed
+Nd:YAG,575,595,unconfirmed
+Nd:YAG,730,760,search
+Nd:YAG,790,820,search
+Nd:YAG,860,890,unconfirmed
+Nd:YVO4,580,600,unconfirmed
+Nd:YVO4,745,755,unconfirmed
+Nd:YVO4,800,820,unconfirmed
+Nd:YVO4,870,890,unconfirmed
+Nd:YLF,790,810,unconfirmed
+Nd:LSB,800,812,unconfirmed
+Nd:glass,520,540,search
+Nd:glass,575,595,search
+Nd:glass,730,750,search
+Nd:glass,795,825,search
+Yb:YAG,930,950,unconfirmed
+Yb:YAG,964,974,unconfirmed
+Er:glass,515,530,unconfirmed
+Er:glass,970,985,unconfirmed
+Er:glass,1470,1500,unconfirmed
+Er:YAG,785,800,unconfirmed
+Er:YAG,960,975,unconfirmed
+Ho:YAG,1900,1920,unconfirmed
+Tm:YAG,775,795,unconfirmed
+Cr:Al2O3 (ruby),380,440,unconfirmed
+Cr:Al2O3 (ruby),520,590,unconfirmed
+Alexandrite,380,630,search
+Ti:sapphire,450,600,unconfirmed
+Cr:LiSAF,390,490,unconfirmed
+Cr:LiSAF,580,710,unconfirmed
+Cr:LiCAF,390,460,unconfirmed
+Cr:LiCAF,570,690,unconfirmed
+Cr:LiSGAF,390,490,unconfirmed
+Cr:LiSGAF,580,710,unconfirmed
+Rhodamine 6G,480,540,unconfirmed
