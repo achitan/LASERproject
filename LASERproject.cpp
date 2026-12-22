@@ -6,8 +6,12 @@
 #include "HelpingFunc.h"
 #include "ExternalSource.h"
 #include "ActiveMedium.h"
+#include "SpectrumPlotter.h"
 
-int main() {
+int main(int argc, char* argv[]) {
+	if (argc > 1 && std::string(argv[1]) == "plot")
+		return runPlotCommand(argc, argv);
+
 	ExternalSource source(980);
 	source.M_SetPower(1000);
 	source.M_RunFor(10);

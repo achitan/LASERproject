@@ -24,12 +24,18 @@
     <ClCompile Include="ActiveMedium.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="SpectrumPlotter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ExternalSource.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ActiveMedium.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="SpectrumPlotter.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="HelpingFunc.h">

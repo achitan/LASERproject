@@ -26,6 +26,17 @@ A testing ground for laser parameter computations: a C++ console program that ma
 | `70_Zr` | atomic radius in ångström (`2.4`) |
 | `1030_nm` | symbol of the element with the closest spectral line |
 
+### Spectrum plot
+Draws an element's spectral lines in the terminal (wavelength across, relative intensity up, on a log scale):
+
+```
+LASERproject plot <symbol> [ion] [min_nm max_nm]
+```
+
+For example `plot Yb`, `plot Yb 2` (singly ionised Yb; 1 is neutral) or `plot Ne 600 700`.
+
+The plot fits the window and redraws when you resize it; press `q` or Esc to quit. When the output is redirected it prints once, 100 × 30 characters. Where several lines share a column, the strongest is shown, and lines with no listed intensity are drawn at the minimum height. Intensities from different ions or sources are not on a common scale, so compare heights with care.
+
 ## Available media
 
 | Type | Names |
