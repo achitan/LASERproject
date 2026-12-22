@@ -71,7 +71,7 @@ bool ActiveMedium::M_LoadCrossSection() {
 		if (line.empty() || line[0] == '#')
 			continue;
 		std::stringstream row(line);
-		std::string name, zEmitter, zHost, index, wavelength, crossSection, lifetime, linewidth, density, source, levels;
+		std::string name, zEmitter, zHost, index, wavelength, crossSection, lifetime, linewidth, density, source, levels, tuneMin, tuneMax;
 		std::getline(row, name, ',');
 		std::getline(row, zEmitter, ',');
 		std::getline(row, zHost, ',');
@@ -83,6 +83,8 @@ bool ActiveMedium::M_LoadCrossSection() {
 		std::getline(row, density, ',');
 		std::getline(row, source, ',');
 		std::getline(row, levels, ',');
+		std::getline(row, tuneMin, ',');
+		std::getline(row, tuneMax, ',');
 		if (!this->m_Material.empty()) {
 			if (name != this->m_Material)
 				continue;
@@ -100,6 +102,8 @@ bool ActiveMedium::M_LoadCrossSection() {
 		this->m_SiteDensity = atof(density.c_str()) * 1E6;//1/cm^3 to 1/m^3
 		this->m_Source = source;
 		this->m_Levels = atoi(levels.c_str()) == 3 ? 3 : 4;
+		this->m_TuneMin = atof(tuneMin.c_str());
+		this->m_TuneMax = atof(tuneMax.c_str());
 		return true;
 	}
 	return false;
@@ -310,4 +314,68 @@ void ActiveMedium::M_ComputeLaserProperties() {
 		double pumpPhoton = h * c / (this->m_PrimaryPopInversionRadiation * 1E-9);
 		this->m_ThresholdPower = excited * this->m_Volume * pumpPhoton / this->m_Lifetime;
 	}
+}
+
+std::vector<std::string> ActiveMedium::M_ListMaterials() {
+	std::vector<std::string> names;
+	std::ifstream in("crossSections.txt", std::ios::in);
+	if (!in)
+		std::cout << "WARNING: crossSections.txt NOT FOUND" << std::endl;
+	std::string line;
+	while (std::getline(in, line)) {
+		if (!line.empty() && line[0] != '#')
+			names.push_back(line.substr(0, line.find(',')));
+	}
+	return names;
+}
+
+bool ActiveMedium::M_SetOutputWavelength(float wavelength) {
+	if (wavelength <= 0 || this->m_Emission <= 0)
+		return false;
+	const double c = 299792458.;
+	double detuning = std::fabs(c / (wavelength * 1E-9) - c / (this->m_Emission * 1E-9));//[Hz]
+	double linewidth = this->m_Linewidth * 1E12;//[Hz]
+	//tunable materials use their range, the others half a linewidth on each side (0.5 nm if it is not listed)
+	bool possible = this->m_TuneMax > 0 ? wavelength >= this->m_TuneMin && wavelength <= this->m_TuneMax
+		: linewidth > 0 ? detuning <= linewidth / 2 : std::fabs(wavelength - this->m_Emission) <= 0.5;
+	if (!possible)
+		return false;
+	if (linewidth > 0) {//lorentzian line shape around the listed peak
+		double shape = 1 / (1 + std::pow(2 * detuning / linewidth, 2));
+		this->m_CrossSection *= shape;
+		this->m_MeanFreePath /= shape;
+		this->m_MeanFreeTime /= shape;
+	}
+	this->m_Emission = wavelength;
+	return true;
+}
+
+LaserOutput ActiveMedium::M_ComputeOutput(double pumpPower, double absorbedFraction, double reflection, double internalLoss) const {
+	LaserOutput out;
+	out.crossSection = this->m_CrossSection * 1E4;
+	out.lifetime = this->m_Lifetime;
+	out.levels = this->m_Levels;
+	if (this->m_EmitterDensity <= 0 || this->m_Length <= 0 || this->m_Volume <= 0 || this->m_PrimaryPopInversionRadiation <= 0
+		|| this->m_CrossSection <= 0 || this->m_Lifetime <= 0 || absorbedFraction <= 0 || reflection <= 0 || reflection >= 1)
+		return out;
+
+	const double c = 299792458.;
+	const double h = 6.62607015E-34;
+	double pumpWavelength = this->m_PrimaryPopInversionRadiation * 1E-9;
+	double wavelength = this->m_Emission * 1E-9;
+
+	double coupling = -std::log(reflection);//useful loss through the output mirror
+	double totalLoss = coupling + internalLoss;//per round trip
+	double inversion = totalLoss / (2. * this->m_CrossSection * this->m_Length);
+	out.reachable = inversion <= this->m_EmitterDensity;
+	out.slopeEfficiency = absorbedFraction * (pumpWavelength / wavelength) * (coupling / totalLoss);
+	if (!out.reachable)
+		return out;
+
+	double excited = this->m_Levels == 3 ? (this->m_EmitterDensity + inversion) / 2. : inversion;
+	out.thresholdPower = excited * this->m_Volume * h * c / pumpWavelength / this->m_Lifetime / absorbedFraction;
+	out.power = std::max(0., out.slopeEfficiency * (pumpPower - out.thresholdPower));
+	out.photonsPerSecond = out.power / (h * c / wavelength);
+	out.intensity = out.power / (this->m_Volume / this->m_Length);
+	return out;
 }

@@ -4,6 +4,22 @@ A testing ground for laser parameter computations: a C++ console program that ma
 
 ## What it can do
 
+### Laser beam pipeline
+```
+LASERproject laser
+```
+Asks for the pump (wavelength, power, absorbed fraction), the active medium (material, emitter density, length, radius), the resonator (output mirror reflectivity, other losses) and the **needed output wavelength**, then prints a table with the threshold, slope efficiency and continuous wave output power. Press Enter to accept the value in brackets.
+
+The wavelength filter accepts a wavelength only if the material can give it: inside the tuning range for tunable materials, otherwise within half a linewidth of the listed line (0.5 nm if no linewidth is listed). The cross-section is reduced away from the peak with a Lorentzian line shape. If the material cannot give the wavelength, the materials that can are listed.
+
+```
+threshold  = pump power at which round trip gain equals the losses
+slope      = absorbed fraction × (pump wavelength / output wavelength) × (-ln R) / (-ln R + other losses)
+output     = slope × (pump power - threshold)
+```
+
+This is an ideal estimate: the pump and laser beam fill the same cylinder, every absorbed pump photon excites one emitter, and there is no heating or gain saturation by other lines. It assumes optical pumping, so it does not describe electrically pumped lasers such as He-Ne, Ar+, CO2, KrF or GaAs diodes.
+
 ### Pump source (`ExternalSource`)
 - Set a source by wavelength in nm (values above 118), or by atomic number (118 and below).
   - By wavelength: reports the element and ion with the closest spectral line.
@@ -83,16 +99,6 @@ am.M_PrintResults();
 2. Press **Ctrl+F5**.
 
 The inputs are set in `main`, in `LASERproject.cpp`. The program reads its `.txt` data files from the working directory, so if you start the `.exe` yourself, run it from the project folder.
-
-## Limitations
-
-- **Simple model.** The mean free path is `1 / (emitter density × cross-section)` and assumes every emitter is excited. This is a best case, and unrealistic for the gas, dye and semiconductor entries.
-- **Unused data.** The mean free path uses the peak cross-section, which already reflects the linewidth, so it assumes light at the centre of the line. The pump and the active medium are computed independently.
-- **Unlisted pairs.** A pair that is not in the table falls back to an estimate based on the host's atomic size, which does not depend on the emitter.
-- **Unchecked values.** Rows marked `unconfirmed` in `crossSections.txt`, and all reference densities, have not been checked against a source. Verify any value before relying on it.
-- **Flooding is ideal.** It assumes all pump light is absorbed evenly through the volume, one excited emitter per pump photon, and no stimulated emission while filling. Real pump power will be higher. It needs a material from the table, and it does not describe electrically pumped media.
-- **Threshold is a lower bound.** The only loss counted is the 1 % through the output mirror, and all pump light is assumed absorbed. Media with no listed linewidth skip the pulse, coherence and mode results.
-- **Shapes.** Only the cylinder volume is implemented.
 
 ## License
 

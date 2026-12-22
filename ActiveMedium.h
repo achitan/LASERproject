@@ -10,6 +10,18 @@
 #include <cmath>
 #include <execution>
 
+struct LaserOutput {//continuous wave laser beam
+	bool reachable = false;//false if there are too few emitters for the losses
+	double thresholdPower = 0;//incident pump power needed to start lasing [W]
+	double slopeEfficiency = 0;//output per incident pump watt above threshold
+	double power = 0;//[W]
+	double photonsPerSecond = 0;
+	double intensity = 0;//power over the cross area of the medium [W/m^2]
+	double crossSection = 0;//at the output wavelength [cm^2]
+	double lifetime = 0;//[s]
+	int levels = 4;
+};
+
 class ActiveMedium {
 private:
 	unsigned int m_Zemission;
@@ -43,6 +55,8 @@ private:
 	float m_Linewidth = 0;//[THz], 0 if not listed
 	std::string m_Source;//where the values come from
 	int m_Levels = 4;//3 or 4 level system
+	float m_TuneMin = 0;//tuning range [nm], 0 if the material is not tunable
+	float m_TuneMax = 0;
 	//lifetime and linewidth results, valid when m_SaturationIntensity > 0
 	float m_SaturationIntensity = 0;//[W/m^2]
 	float m_LinewidthWavelength = 0;//[nm], 0 if the linewidth is not listed
@@ -71,6 +85,12 @@ public:
 	void M_ComputeVolume();//needs the length and the radius
 	void M_ComputeFlooding(float pumpPower);//pump power in W; needs the volume, the incoming radiation and M_SetMeanFreePath. Assumes all pump light is absorbed
 	void M_ComputeLaserProperties();//uses the lifetime and linewidth; call after M_SetMeanFreePath, the length, and for the threshold the volume and incoming radiation
+	static std::vector<std::string> M_ListMaterials();//the names in crossSections.txt
+	float M_GetEmissionWavelength() const { return this->m_Emission; }
+	//selects the output wavelength, false if the material cannot give it; call after M_SetMeanFreePath, which resets it
+	bool M_SetOutputWavelength(float wavelength);
+	//needs the length, the radius, the incoming radiation and M_SetMeanFreePath
+	LaserOutput M_ComputeOutput(double pumpPower, double absorbedFraction, double reflection, double internalLoss) const;
 	void M_PrintResults() const;//prints the computed parameters, call after the compute methods
 };
 

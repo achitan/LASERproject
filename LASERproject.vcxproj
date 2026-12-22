@@ -143,12 +143,14 @@
   <ItemGroup>
     <ClCompile Include="ActiveMedium.cpp" />
     <ClCompile Include="SpectrumPlotter.cpp" />
+    <ClCompile Include="LaserPipeline.cpp" />
     <ClCompile Include="ExternalSource.cpp" />
     <ClCompile Include="LASERproject.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ActiveMedium.h" />
     <ClInclude Include="SpectrumPlotter.h" />
+    <ClInclude Include="LaserPipeline.h" />
     <ClInclude Include="ExternalSource.h" />
     <ClInclude Include="HelpingFunc.h" />
   </ItemGroup>

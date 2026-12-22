@@ -6,26 +6,27 @@
 # RefDensity is NOT confirmed for any row. It is what "per thousand" refers to: host sites (solids), gas or solvent particles (gas and dye).
 # Linewidth 0 = not listed. Yb:YAG linewidth is 9 nm (2.5 THz), from a search summary of doi.org/10.1088/978-0-7503-2536-3ch1, not checked in the original.
 # Levels = 3 or 4 level system.
-# Name,Zemitter,Zhost,RefractiveIndex,Wavelength_nm,CrossSection_cm2,Lifetime_s,Linewidth_THz,RefDensity_per_cm3,Source,Levels
-Nd:YAG,60,39,1.82,1064,2.8e-19,230e-6,0.21,1.38e22,rp-photonics,4
-Yb:YAG,70,39,1.82,1030,2.2e-20,950e-6,2.5,1.38e22,rp-photonics,4
-Nd:LSB,60,57,1.47,1062,1.3e-19,87e-6,1.2,5.1e21,MIT,4
-Nd:YLF,60,39,1.82,1047,1.8e-19,450e-6,0.39,1.39e22,MIT,4
-Nd:YVO4,60,39,2.19,1064,2.5e-19,50e-6,0.30,1.25e22,MIT,4
-Nd:glass,60,14,1.5,1054,4e-20,350e-6,3,2.2e22,MIT,4
-Er:glass,68,14,1.46,1550,6e-21,10e-3,4,2.2e22,MIT,3
-Cr:Al2O3 (ruby),24,13,1.76,694.3,2.5e-20,3e-3,0.06,4.7e22,unconfirmed,3
-Ti:sapphire,22,13,1.76,800,3e-19,3e-6,100,4.7e22,MIT,4
-Cr:LiSAF,24,38,1.4,850,4.8e-20,67e-6,80,8.8e21,MIT,4
-Cr:LiCAF,24,20,1.4,780,1.3e-20,170e-6,65,9.6e21,MIT,4
-Cr:LiSGAF,24,31,1.4,835,3.3e-20,88e-6,80,8.6e21,MIT,4
-Er:YAG,68,39,1.82,2940,2.6e-20,100e-6,0,1.38e22,unconfirmed,4
-Ho:YAG,67,39,1.82,2090,1.2e-20,8.5e-3,0,1.38e22,unconfirmed,4
-Tm:YAG,69,39,1.82,2013,2.2e-21,10e-3,0,1.38e22,unconfirmed,4
-Alexandrite,24,4,1.74,755,1e-20,260e-6,0,3.5e22,unconfirmed,4
-He-Ne,10,2,1,632.8,1e-13,0.7e-6,0.0015,3.5e16,MIT,4
-Ar+,18,0,1,515,3e-12,0.07e-6,0.0035,1.7e16,MIT,4
-CO2,6,0,1,10600,3e-18,2.9,0.00006,5e17,MIT,4
-KrF,36,0,1,248,2.5e-16,7e-9,0,2.5e19,unconfirmed,4
-Rhodamine 6G,0,0,1.33,590,3e-16,3.3e-9,5,1.0e22,MIT,4
-GaAs (semiconductor),31,33,3.6,870,1e-14,2e-9,25,2.2e22,MIT,4
+# TuneMin, TuneMax = tuning range in nm from MIT, 0 if not tunable.
+# Name,Zemitter,Zhost,RefractiveIndex,Wavelength_nm,CrossSection_cm2,Lifetime_s,Linewidth_THz,RefDensity_per_cm3,Source,Levels,TuneMin_nm,TuneMax_nm
+Nd:YAG,60,39,1.82,1064,2.8e-19,230e-6,0.21,1.38e22,rp-photonics,4,0,0
+Yb:YAG,70,39,1.82,1030,2.2e-20,950e-6,2.5,1.38e22,rp-photonics,4,0,0
+Nd:LSB,60,57,1.47,1062,1.3e-19,87e-6,1.2,5.1e21,MIT,4,0,0
+Nd:YLF,60,39,1.82,1047,1.8e-19,450e-6,0.39,1.39e22,MIT,4,0,0
+Nd:YVO4,60,39,2.19,1064,2.5e-19,50e-6,0.30,1.25e22,MIT,4,0,0
+Nd:glass,60,14,1.5,1054,4e-20,350e-6,3,2.2e22,MIT,4,0,0
+Er:glass,68,14,1.46,1550,6e-21,10e-3,4,2.2e22,MIT,3,0,0
+Cr:Al2O3 (ruby),24,13,1.76,694.3,2.5e-20,3e-3,0.06,4.7e22,unconfirmed,3,0,0
+Ti:sapphire,22,13,1.76,800,3e-19,3e-6,100,4.7e22,MIT,4,660,1180
+Cr:LiSAF,24,38,1.4,850,4.8e-20,67e-6,80,8.8e21,MIT,4,760,960
+Cr:LiCAF,24,20,1.4,780,1.3e-20,170e-6,65,9.6e21,MIT,4,710,840
+Cr:LiSGAF,24,31,1.4,835,3.3e-20,88e-6,80,8.6e21,MIT,4,740,930
+Er:YAG,68,39,1.82,2940,2.6e-20,100e-6,0,1.38e22,unconfirmed,4,0,0
+Ho:YAG,67,39,1.82,2090,1.2e-20,8.5e-3,0,1.38e22,unconfirmed,4,0,0
+Tm:YAG,69,39,1.82,2013,2.2e-21,10e-3,0,1.38e22,unconfirmed,4,0,0
+Alexandrite,24,4,1.74,755,1e-20,260e-6,0,3.5e22,unconfirmed,4,0,0
+He-Ne,10,2,1,632.8,1e-13,0.7e-6,0.0015,3.5e16,MIT,4,0,0
+Ar+,18,0,1,515,3e-12,0.07e-6,0.0035,1.7e16,MIT,4,0,0
+CO2,6,0,1,10600,3e-18,2.9,0.00006,5e17,MIT,4,0,0
+KrF,36,0,1,248,2.5e-16,7e-9,0,2.5e19,unconfirmed,4,0,0
+Rhodamine 6G,0,0,1.33,590,3e-16,3.3e-9,5,1.0e22,MIT,4,560,640
+GaAs (semiconductor),31,33,3.6,870,1e-14,2e-9,25,2.2e22,MIT,4,0,0

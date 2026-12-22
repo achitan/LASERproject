@@ -7,10 +7,13 @@
 #include "ExternalSource.h"
 #include "ActiveMedium.h"
 #include "SpectrumPlotter.h"
+#include "LaserPipeline.h"
 
 int main(int argc, char* argv[]) {
 	if (argc > 1 && std::string(argv[1]) == "plot")
 		return runPlotCommand(argc, argv);
+	if (argc > 1 && std::string(argv[1]) == "laser")
+		return runLaserPipeline();
 
 	ExternalSource source(980);
 	source.M_SetPower(1000);
