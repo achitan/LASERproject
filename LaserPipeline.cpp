@@ -8,6 +8,7 @@
 #include <memory>
 #include <vector>
 #include <algorithm>
+#include <cmath>
 
 #include "ActiveMedium.h"
 #include "ExternalSource.h"
@@ -62,6 +63,44 @@ namespace {
 		return wavelength >= 380 && wavelength <= 750;
 	}
 
+	struct Absorber {
+		std::string name;
+		double share;//part of the pump power it can absorb and use
+		double merit;//cross section times lifetime
+		double emission;//main line [nm]
+	};
+
+	//the media that absorb this pump, best first; a single line pump has source == nullptr
+	std::vector<Absorber> rankAbsorbers(const ExternalSource* source, double pumpWavelength) {
+		std::vector<Absorber> ranking;
+		for (const auto& name : ActiveMedium::M_ListMaterials()) {
+			ActiveMedium medium(name);
+			const auto bands = medium.M_AbsorptionBands();
+			const auto lines = medium.M_OutputLines(0);
+			if (bands.empty() || lines.empty())
+				continue;
+			const double longest = lines.back().wavelength;//light beyond it is of no use
+			double share = 0;
+			for (const auto& band : bands) {
+				if (source) {
+					double fraction = 0, mean = 0;
+					source->M_Portion(band.first, std::min(band.second, longest), fraction, mean);
+					share += fraction;
+				}
+				else if (pumpWavelength >= band.first && pumpWavelength <= band.second && pumpWavelength < longest)
+					share = 1;
+			}
+			if (share > 1E-6)
+				ranking.push_back({ name, share, medium.M_GetMeritFigure(), medium.M_GetEmissionWavelength() });
+		}
+		//most absorbed first, equal shares (to 0.1 %) by the lowest threshold
+		std::sort(ranking.begin(), ranking.end(), [](const Absorber& a, const Absorber& b) {
+			long first = std::lround(a.share * 1000), second = std::lround(b.share * 1000);
+			return first != second ? first > second : a.merit > b.merit;
+		});
+		return ranking;
+	}
+
 	const char* RULE = "+--------------------------------+------------------+---------+";
 
 	void section(const std::string& title) {
@@ -103,10 +142,25 @@ int runLaserPipeline() {
 	double absorbed = askNumber(source ? "  absorbed fraction inside the absorption bands (0 to 1)" : "  absorbed fraction (0 to 1)", "0.9", 0, 1);
 
 	std::cout << "ACTIVE MEDIUM" << std::endl;
+	std::vector<Absorber> best5 = rankAbsorbers(source.get(), pumpWavelength);
+	if (best5.size() > 5)
+		best5.resize(5);
+	if (best5.empty())
+		std::cout << "  no listed absorption band takes this pump" << std::endl;
+	else {
+		std::printf("  best absorbers for this pump:\n  %3s  %-18s  %14s  %12s\n", "#", "material", "pump absorbed", "emits [nm]");
+		for (std::size_t i = 0; i < best5.size(); ++i)
+			std::printf("  %3zu  %-18s  %12s %%  %12s\n", i + 1, best5[i].name.c_str(), number(best5[i].share * 100).c_str(), number(best5[i].emission).c_str());
+		std::fflush(stdout);
+	}
 	std::unique_ptr<ActiveMedium> medium;
 	std::string name;
 	while (!medium) {
-		name = ask("  material, or list", "Nd:YAG");
+		name = ask("  number, material name, or list", best5.empty() ? "Nd:YAG" : "1");
+		for (std::size_t i = 0; i < best5.size(); ++i) {
+			if (name == std::to_string(i + 1))
+				name = best5[i].name;
+		}
 		for (const auto& known : ActiveMedium::M_ListMaterials()) {
 			if (name == known)
 				medium = std::make_unique<ActiveMedium>(name);
@@ -117,6 +171,13 @@ int runLaserPipeline() {
 			std::cout << "  not in crossSections.txt" << std::endl;
 		if (!medium && !std::cin)
 			return EXIT_FAILURE;
+	}
+	if (!source) {//a single line is taken as absorbed, but say so if the listed bands disagree
+		bool inside = false;
+		for (const auto& band : medium->M_AbsorptionBands())
+			inside = inside || (pumpWavelength >= band.first && pumpWavelength <= band.second);
+		if (!inside)
+			std::cout << "  note: " << pumpWavelength << " nm is outside the listed absorption bands of " << name << std::endl;
 	}
 	double density = askNumber("  emitter density [per thousand]", "10", 0, 1000);
 	double length = askNumber("  length [m]", "0.1", 0, any);

@@ -94,6 +94,8 @@ public:
 	float M_GetEmissionWavelength() const { return this->m_Emission; }
 	//wavelength ranges [nm] the material absorbs, from absorptionBands.txt, empty if none are listed
 	std::vector<std::pair<double, double>> M_AbsorptionBands() const;
+	//cross section times upper state lifetime, the larger it is the lower the lasing threshold
+	double M_GetMeritFigure() const { return static_cast<double>(this->m_CrossSection) * this->m_Lifetime; }
 	bool M_IsTunable() const { return this->m_TuneMax > 0; }
 	//the discrete spectrum available with this pump wavelength [nm]: the listed lines, plus steps through the tuning range
 	std::vector<OutputLine> M_OutputLines(double pumpWavelength) const;

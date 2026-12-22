@@ -12,6 +12,8 @@ Asks for the pump (spectrum, power, absorbed fraction), the active medium (mater
 
 The pump spectrum can be a single `line`, or continuous: a flat `band`, a `gaussian` (centre and full width at half maximum) or a `blackbody` (temperature, for lamps and the sun). The power given is the total optical power reaching the medium. With a continuous pump only the light inside the medium's absorption bands, listed in `absorptionBands.txt`, is absorbed, and only the part with a shorter wavelength than the output line.
 
+When it asks for the active medium, it offers the five that absorb the pump best; pick one by number, or type any material name. They are ranked by the share of pump power inside their absorption bands, and equal shares (as with a single line inside several bands) by cross-section × lifetime, so the lowest threshold comes first. A single line pump outside a chosen medium's bands is still computed, with a note.
+
 The list holds the lines of the material that are longer than the pump wavelength: the main line from `crossSections.txt` and the others from `laserLines.txt`. Tunable materials are listed in steps through their tuning range, with the cross-section reduced away from the peak by a Lorentzian line shape, and also accept any wavelength of the range typed in nm. Press Enter to take the line with the most output power. In a console, visible wavelengths (380 to 750 nm) are shown in green. Below the list, the same lines are plotted with their output power as height; a line that gives no beam shows as a single mark. The plot takes the window width at the moment it is printed.
 
 ```
