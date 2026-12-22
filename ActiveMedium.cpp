@@ -329,25 +329,64 @@ std::vector<std::string> ActiveMedium::M_ListMaterials() {
 	return names;
 }
 
-bool ActiveMedium::M_SetOutputWavelength(float wavelength) {
-	if (wavelength <= 0 || this->m_Emission <= 0)
+bool ActiveMedium::M_TunedLine(double wavelength, OutputLine& line) const {
+	if (!this->M_IsTunable() || wavelength < this->m_TuneMin || wavelength > this->m_TuneMax)
 		return false;
+	//lorentzian line shape around the listed peak
 	const double c = 299792458.;
 	double detuning = std::fabs(c / (wavelength * 1E-9) - c / (this->m_Emission * 1E-9));//[Hz]
-	double linewidth = this->m_Linewidth * 1E12;//[Hz]
-	//tunable materials use their range, the others half a linewidth on each side (0.5 nm if it is not listed)
-	bool possible = this->m_TuneMax > 0 ? wavelength >= this->m_TuneMin && wavelength <= this->m_TuneMax
-		: linewidth > 0 ? detuning <= linewidth / 2 : std::fabs(wavelength - this->m_Emission) <= 0.5;
-	if (!possible)
-		return false;
-	if (linewidth > 0) {//lorentzian line shape around the listed peak
-		double shape = 1 / (1 + std::pow(2 * detuning / linewidth, 2));
-		this->m_CrossSection *= shape;
-		this->m_MeanFreePath /= shape;
-		this->m_MeanFreeTime /= shape;
-	}
-	this->m_Emission = wavelength;
+	double shape = this->m_Linewidth > 0 ? 1 / (1 + std::pow(2 * detuning / (this->m_Linewidth * 1E12), 2)) : 1;
+	line.wavelength = wavelength;
+	line.crossSection = this->m_CrossSection * shape;
 	return true;
+}
+
+std::vector<OutputLine> ActiveMedium::M_OutputLines(double pumpWavelength) const {
+	std::vector<OutputLine> lines = { { this->m_Emission, this->m_CrossSection } };//the main line
+
+	std::ifstream in("laserLines.txt", std::ios::in);
+	if (!in)
+		std::cout << "WARNING: laserLines.txt NOT FOUND, ONLY THE MAIN LINE IS OFFERED" << std::endl;
+	std::string row;
+	while (std::getline(in, row)) {
+		if (row.empty() || row[0] == '#')
+			continue;
+		std::stringstream fields(row);
+		std::string material, wavelength, crossSection;
+		std::getline(fields, material, ',');
+		std::getline(fields, wavelength, ',');
+		std::getline(fields, crossSection, ',');
+		if (material == this->m_Material)
+			lines.push_back({ atof(wavelength.c_str()), atof(crossSection.c_str()) * 1E-4 });
+	}
+
+	if (this->M_IsTunable()) {
+		//a round step that gives at most about 15 entries
+		double step = 10;
+		for (double candidate : { 20., 25., 50. }) {
+			if ((this->m_TuneMax - this->m_TuneMin) / step > 15)
+				step = candidate;
+		}
+		OutputLine line;
+		for (double wl = std::ceil(this->m_TuneMin / step) * step; wl <= this->m_TuneMax; wl += step) {
+			if (std::fabs(wl - this->m_Emission) > 1 && this->M_TunedLine(wl, line))
+				lines.push_back(line);
+		}
+	}
+
+	//a photon cannot come out with more energy than the pump photon had
+	lines.erase(std::remove_if(lines.begin(), lines.end(),
+		[pumpWavelength](const OutputLine& l) { return l.wavelength <= pumpWavelength; }), lines.end());
+	std::sort(lines.begin(), lines.end(),
+		[](const OutputLine& a, const OutputLine& b) { return a.wavelength < b.wavelength; });
+	return lines;
+}
+
+void ActiveMedium::M_SelectLine(const OutputLine& line) {
+	this->m_Emission = line.wavelength;
+	this->m_CrossSection = line.crossSection;
+	this->m_MeanFreePath = 1. / (static_cast<double>(this->m_EmitterDensity) * line.crossSection);
+	this->m_MeanFreeTime = this->m_MeanFreePath * this->m_OpticalDensity / 299792458.;
 }
 
 LaserOutput ActiveMedium::M_ComputeOutput(double pumpPower, double absorbedFraction, double reflection, double internalLoss) const {

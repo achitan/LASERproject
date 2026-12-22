@@ -22,6 +22,11 @@ struct LaserOutput {//continuous wave laser beam
 	int levels = 4;
 };
 
+struct OutputLine {//one wavelength a medium can lase at
+	double wavelength = 0;//[nm]
+	double crossSection = 0;//[m^2]
+};
+
 class ActiveMedium {
 private:
 	unsigned int m_Zemission;
@@ -87,8 +92,13 @@ public:
 	void M_ComputeLaserProperties();//uses the lifetime and linewidth; call after M_SetMeanFreePath, the length, and for the threshold the volume and incoming radiation
 	static std::vector<std::string> M_ListMaterials();//the names in crossSections.txt
 	float M_GetEmissionWavelength() const { return this->m_Emission; }
-	//selects the output wavelength, false if the material cannot give it; call after M_SetMeanFreePath, which resets it
-	bool M_SetOutputWavelength(float wavelength);
+	bool M_IsTunable() const { return this->m_TuneMax > 0; }
+	//the discrete spectrum available with this pump wavelength [nm]: the listed lines, plus steps through the tuning range
+	std::vector<OutputLine> M_OutputLines(double pumpWavelength) const;
+	//the line at any wavelength of the tuning range, false if outside it
+	bool M_TunedLine(double wavelength, OutputLine& line) const;
+	//makes a line the output wavelength; call after M_SetMeanFreePath and after the lines were listed
+	void M_SelectLine(const OutputLine& line);
 	//needs the length, the radius, the incoming radiation and M_SetMeanFreePath
 	LaserOutput M_ComputeOutput(double pumpPower, double absorbedFraction, double reflection, double internalLoss) const;
 	void M_PrintResults() const;//prints the computed parameters, call after the compute methods

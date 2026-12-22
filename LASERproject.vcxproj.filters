@@ -55,6 +55,9 @@
     <Text Include="crossSections.txt">
       <Filter>Resource Files</Filter>
     </Text>
+    <Text Include="laserLines.txt">
+      <Filter>Resource Files</Filter>
+    </Text>
     <Text Include="periodic_table.txt">
       <Filter>Resource Files</Filter>
     </Text>

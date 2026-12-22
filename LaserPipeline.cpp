@@ -1,10 +1,16 @@
+#define NOMINMAX
+#include <windows.h>
+#include <io.h>
+
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <vector>
 
 #include "ActiveMedium.h"
 #include "LaserPipeline.h"
+#include "SpectrumPlotter.h"
 
 namespace {
 	std::string ask(const std::string& question, const std::string& fallback) {
@@ -33,6 +39,25 @@ namespace {
 		char text[32];
 		std::snprintf(text, sizeof(text), "%.4g", value);
 		return text;
+	}
+
+	//true if the output is a console that understands colour codes, false when redirected
+	bool enableColour() {
+		HANDLE console = GetStdHandle(STD_OUTPUT_HANDLE);
+		DWORD mode = 0;
+		return _isatty(_fileno(stdout)) && GetConsoleMode(console, &mode)
+			&& SetConsoleMode(console, mode | ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+	}
+
+	int consoleWidth() {//100 when the output is redirected
+		CONSOLE_SCREEN_BUFFER_INFO info;
+		if (GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &info))
+			return info.srWindow.Right - info.srWindow.Left;//one short of the window so that no line wraps
+		return 100;
+	}
+
+	bool isVisible(double wavelength) {//[nm]
+		return wavelength >= 380 && wavelength <= 750;
 	}
 
 	const char* RULE = "+--------------------------------+------------------+---------+";
@@ -77,35 +102,68 @@ int runLaserPipeline() {
 	std::cout << "RESONATOR AND FILTER" << std::endl;
 	double reflection = askNumber("  output mirror reflectivity (0 to 1)", "0.95", 0, 0.999999);
 	double loss = askNumber("  other round trip loss (0 to 1)", "0.02", -1E-12, 1);
-	char nominal[32];
-	std::snprintf(nominal, sizeof(nominal), "%g", medium->M_GetEmissionWavelength());
-	double wanted = askNumber("  needed output wavelength [nm]", nominal, 0, any);
-
 	medium->M_SetMeanFreePath(static_cast<float>(density));
 	medium->M_SetLength(static_cast<float>(length));
 	medium->M_SetRadius(static_cast<float>(radius));
 	medium->M_ComputeVolume();
 	medium->M_SetIncomingRadiation(static_cast<float>(pumpWavelength));
 
-	if (!medium->M_SetOutputWavelength(static_cast<float>(wanted))) {
-		std::cout << std::endl << name << " cannot give " << wanted << " nm. Materials that can:" << std::endl;
-		bool none = true;
-		for (const auto& known : ActiveMedium::M_ListMaterials()) {
-			ActiveMedium other(known);
-			if (other.M_SetOutputWavelength(static_cast<float>(wanted))) {
-				std::cout << "    " << known << std::endl;
-				none = false;
-			}
-		}
-		if (none)
-			std::cout << "    none in crossSections.txt" << std::endl;
-		return EXIT_FAILURE;
-	}
-	if (pumpWavelength >= wanted) {
-		std::cout << std::endl << "the pump wavelength must be shorter than the output wavelength" << std::endl;
+	std::vector<OutputLine> lines = medium->M_OutputLines(pumpWavelength);
+	if (lines.empty()) {
+		std::cout << std::endl << name << " has no line with a longer wavelength than the " << pumpWavelength
+			<< " nm pump, choose a shorter pump wavelength" << std::endl;
 		return EXIT_FAILURE;
 	}
 
+	//the spectrum of this setup, with the beam each line would give
+	std::vector<LaserOutput> outputs;
+	std::size_t best = 0;
+	for (const auto& line : lines) {
+		medium->M_SelectLine(line);
+		outputs.push_back(medium->M_ComputeOutput(pumpPower, absorbed, reflection, loss));
+		const LaserOutput& latest = outputs.back();
+		const LaserOutput& top = outputs[best];
+		if (latest.power > top.power || (latest.power == top.power && latest.crossSection > top.crossSection))
+			best = outputs.size() - 1;
+	}
+	const bool colour = enableColour();
+	std::printf("\nAVAILABLE WAVELENGTHS\n");
+	std::printf("  %3s  %15s  %18s  %13s  %12s\n", "#", "wavelength [nm]", "cross section cm^2", "threshold [W]", "output [W]");
+	for (std::size_t i = 0; i < lines.size(); ++i) {
+		const bool green = colour && isVisible(lines[i].wavelength);
+		std::printf("%s  %3zu  %15s  %18s  %13s  %12s%s\n", green ? "\x1b[32m" : "", i + 1, number(lines[i].wavelength).c_str(), number(outputs[i].crossSection).c_str(),
+			outputs[i].reachable ? number(outputs[i].thresholdPower).c_str() : "-", number(outputs[i].power).c_str(), green ? "\x1b[0m" : "");
+	}
+	if (colour)
+		std::cout << "  \x1b[32mgreen\x1b[0m: visible light (380 to 750 nm)" << std::endl;
+	std::vector<SpectralLine> spectrum;
+	for (std::size_t i = 0; i < lines.size(); ++i)
+		spectrum.push_back({ lines[i].wavelength, outputs[i].power });
+	std::cout << std::endl << SpectrumPlotter("output power [W] against wavelength [nm]", spectrum).M_Render(consoleWidth(), 16, colour);
+	if (medium->M_IsTunable())
+		std::cout << "  tunable: you can also type any wavelength of the range in nm" << std::endl;
+
+	OutputLine chosen;
+	while (true) {
+		std::string answer = ask("choose a line", std::to_string(best + 1));
+		char* end = nullptr;
+		double value = std::strtod(answer.c_str(), &end);
+		bool isNumber = end != answer.c_str() && *end == '\0';
+		if (isNumber && value >= 1 && value <= lines.size() && value == static_cast<std::size_t>(value)) {
+			chosen = lines[static_cast<std::size_t>(value) - 1];
+			break;
+		}
+		if (isNumber && value > pumpWavelength && medium->M_IsTunable()) {
+			//tuning is relative to the main line, so start from a fresh copy of the material
+			if (ActiveMedium(name).M_TunedLine(value, chosen))
+				break;
+		}
+		std::cout << "  please give a number from the list" << std::endl;
+		if (!std::cin)
+			return EXIT_FAILURE;
+	}
+	double wanted = chosen.wavelength;
+	medium->M_SelectLine(chosen);
 	LaserOutput out = medium->M_ComputeOutput(pumpPower, absorbed, reflection, loss);
 
 	std::printf("\n");

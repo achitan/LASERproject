@@ -8,9 +8,9 @@ A testing ground for laser parameter computations: a C++ console program that ma
 ```
 LASERproject laser
 ```
-Asks for the pump (wavelength, power, absorbed fraction), the active medium (material, emitter density, length, radius), the resonator (output mirror reflectivity, other losses) and the **needed output wavelength**, then prints a table with the threshold, slope efficiency and continuous wave output power. Press Enter to accept the value in brackets.
+Asks for the pump (wavelength, power, absorbed fraction), the active medium (material, emitter density, length, radius), and the resonator (output mirror reflectivity, other losses). It then lists the **wavelengths this setup can give**, each with its threshold and output power, and prints a table for the one you choose with the threshold, slope efficiency and continuous wave output power. Press Enter to accept the value in brackets.
 
-The wavelength filter accepts a wavelength only if the material can give it: inside the tuning range for tunable materials, otherwise within half a linewidth of the listed line (0.5 nm if no linewidth is listed). The cross-section is reduced away from the peak with a Lorentzian line shape. If the material cannot give the wavelength, the materials that can are listed.
+The list holds the lines of the material that are longer than the pump wavelength: the main line from `crossSections.txt` and the others from `laserLines.txt`. Tunable materials are listed in steps through their tuning range, with the cross-section reduced away from the peak by a Lorentzian line shape, and also accept any wavelength of the range typed in nm. Press Enter to take the line with the most output power. In a console, visible wavelengths (380 to 750 nm) are shown in green. Below the list, the same lines are plotted with their output power as height; a line that gives no beam shows as a single mark. The plot takes the window width at the moment it is printed.
 
 ```
 threshold  = pump power at which round trip gain equals the losses

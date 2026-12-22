@@ -1,0 +1,15 @@
+# Laser lines besides the main one listed in crossSections.txt. Lifetime and levels are those of the material.
+# Source column (covers the cross section):
+#   rp-photonics = rp-photonics.com/yag_lasers.html
+#   search = a search summary of one vendor or paper value, not checked in the original
+#   unconfirmed = not checked against a reference
+# Material,Wavelength_nm,CrossSection_cm2,Source
+Nd:YAG,946,5e-20,rp-photonics
+Nd:YAG,1319,9.5e-20,rp-photonics
+Nd:YVO4,914,4.8e-20,unconfirmed
+Nd:YVO4,1342,6e-19,search
+Nd:YLF,1053,1.36e-19,search
+Nd:YLF,1313,6e-20,unconfirmed
+Yb:YAG,1050,3e-21,unconfirmed
+Er:YAG,1645,5e-21,unconfirmed
+Cr:Al2O3 (ruby),692.9,1.7e-20,unconfirmed

@@ -63,7 +63,19 @@ SpectrumPlotter::SpectrumPlotter(const std::string& symbol, int ion, double minW
 	}
 }
 
-std::string SpectrumPlotter::M_Render(int width, int height) const {
+SpectrumPlotter::SpectrumPlotter(const std::string& title, const std::vector<SpectralLine>& lines)
+	: m_Title(title), m_Lines(lines), m_Linear(true) {
+	if (this->m_Lines.empty())
+		return;
+	auto ends = std::minmax_element(this->m_Lines.begin(), this->m_Lines.end(),
+		[](const SpectralLine& a, const SpectralLine& b) { return a.wavelength < b.wavelength; });
+	//some room on both sides so that the outer lines do not sit on the edges
+	double padding = std::max(10., (ends.second->wavelength - ends.first->wavelength) * 0.05);
+	this->m_Min = ends.first->wavelength - padding;
+	this->m_Max = ends.second->wavelength + padding;
+}
+
+std::string SpectrumPlotter::M_Render(int width, int height, bool colour) const {
 	const int columns = width - MARGIN;
 	const int rows = height - 4;//title, axis, wavelength labels, footer
 	if (columns < 20 || rows < 3)
@@ -74,30 +86,46 @@ std::string SpectrumPlotter::M_Render(int width, int height) const {
 	for (const auto& l : this->m_Lines) {
 		if (l.intensity <= 0)
 			continue;
-		double value = std::log10(l.intensity);
+		double value = this->m_Linear ? l.intensity : std::log10(l.intensity);
 		if (high == 0 && low == 0)
 			low = high = value;
 		low = std::min(low, value);
 		high = std::max(high, value);
 	}
 
+	if (this->m_Linear)
+		low = 0;//the axis starts at zero
+	std::vector<bool> visible(columns, false);
 	std::vector<int> bars(columns, 0);//height of the strongest line falling in each column
 	for (const auto& l : this->m_Lines) {
 		int column = static_cast<int>(std::lround((l.wavelength - this->m_Min) / (this->m_Max - this->m_Min) * (columns - 1)));
 		int bar = 1;//lines with no listed intensity still show
-		if (l.intensity > 0)
-			bar = high > low ? 1 + static_cast<int>(std::lround((std::log10(l.intensity) - low) / (high - low) * (rows - 1))) : rows;
+		if (l.intensity > 0) {
+			double value = this->m_Linear ? l.intensity : std::log10(l.intensity);
+			bar = high > low ? 1 + static_cast<int>(std::lround((value - low) / (high - low) * (rows - 1))) : rows;
+		}
 		bars[column] = std::max(bars[column], bar);
+		if (l.wavelength >= 380 && l.wavelength <= 750)
+			visible[column] = true;
 	}
 
-	std::string out = (this->m_Title + ", " + std::to_string(this->m_Lines.size()) + " lines, log intensity").substr(0, width) + "\n";
+	std::string out = (this->m_Title + ", " + std::to_string(this->m_Lines.size()) + (this->m_Linear ? " lines" : " lines, log intensity")).substr(0, width) + "\n";
 	for (int row = rows; row >= 1; --row) {
 		std::string label;
 		if (high > 0 && (row == rows || row == 1 || row == (rows + 1) / 2))
-			label = number(std::pow(10, low + (high - low) * (row - 1) / (rows - 1)), "%.1e");
+		{
+			double value = low + (high - low) * (row - 1) / (rows - 1);
+			label = number(this->m_Linear ? value : std::pow(10, value), "%.1e");
+		}
 		out += std::string(MARGIN - 2 - std::min<size_t>(label.size(), MARGIN - 2), ' ') + label + " |";
-		for (int bar : bars)
-			out += bar >= row ? '|' : ' ';
+		for (int column = 0; column < columns; ++column) {
+			if (bars[column] < row)
+				out += ' ';
+			else if (colour && visible[column])
+				out += "\x1b[32m|\x1b[0m";
+			else
+				out += '|';
+		}
 		out += "\n";
 	}
 
